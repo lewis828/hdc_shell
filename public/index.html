@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HDC Shell — 鸿蒙设备调试工具</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="theme-dark">
+
+  <!-- 顶部导航栏 -->
+  <header class="navbar">
+    <div class="navbar-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 3C9.716 3 3 9.716 3 18s6.716 15 15 15 15-6.716 15-15S26.284 3 18 3z" fill="url(#g1)"/>
+          <path d="M12 13h4v10h-4zM20 13h4v10h-4z" fill="white" opacity="0.9"/>
+          <path d="M16 18h4" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="g1" x1="3" y1="3" x2="33" y2="33" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#2F7DFF"/>
+              <stop offset="1" stop-color="#8B5CF6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="brand-name">HDC Shell</span>
+      <span class="brand-sub">鸿蒙设备调试工具</span>
+    </div>
+    <div class="navbar-actions">
+      <div class="ws-status" id="wsStatus">
+        <span class="ws-dot"></span>
+        <span class="ws-text">连接中...</span>
+      </div>
+      <button class="btn-icon" id="themeToggle" title="切换主题">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/>
+          <line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- 左侧边栏：设备列表 -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2 class="sidebar-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="5" y="2" width="14" height="20" rx="2"/>
+            <line x1="12" y1="18" x2="12" y2="18"/>
+          </svg>
+          已连接设备
+        </h2>
+        <div class="device-count" id="deviceCount">0</div>
+      </div>
+
+      <div class="device-list" id="deviceList">
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M32 8C18.745 8 8 18.745 8 32s10.745 24 24 24 24-10.745 24-24S45.255 8 32 8z" fill="currentColor" opacity="0.08"/>
+              <path d="M22 26h4v16h-4zM38 26h4v16h-4z" fill="currentColor" opacity="0.3"/>
+              <path d="M26 34h12" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.3"/>
+            </svg>
+          </div>
+          <p>未检测到设备</p>
+          <small>请通过 USB 或 WiFi 连接鸿蒙设备</small>
+        </div>
+      </div>
+
+      <!-- 快捷命令 -->
+      <div class="quick-cmds">
+        <h3 class="quick-title">快捷操作</h3>
+        <button class="quick-btn" data-cmd="list targets">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H5a2 2 0 00-2 2"/><path d="M9 7H5a2 2 0 00-2 2"/><path d="M13 17h6a2 2 0 012 2"/><path d="M13 7h6a2 2 0 012 2"/><line x1="1" y1="12" x2="23" y2="12"/></svg>
+          查看设备列表
+        </button>
+        <button class="quick-btn" data-cmd="shell param get const.product.model">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          获取设备型号
+        </button>
+        <button class="quick-btn" data-cmd="shell param get const.ohos.apiversion">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          系统版本(API)
+        </button>
+        <button class="quick-btn" data-cmd="shell param get const.product.software.version">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+          获取当前鸿蒙系统版本
+        </button>
+        <button type="button" class="quick-btn" id="btnGetForegroundApp">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          获取当前活跃app的包名
+        </button>
+        <button class="quick-btn" data-cmd="shell df -h">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          磁盘空间
+        </button>
+        <button class="quick-btn" data-cmd="shell top -n 1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          进程状态
+        </button>
+        <button type="button" class="quick-btn quick-btn-highlight" id="btnInstallHap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          安装 HAP 包
+        </button>
+      </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+
+      <!-- Tab 栏 -->
+      <div class="tab-bar">
+        <button class="tab active" data-tab="logcat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+          实时日志
+        </button>
+        <button class="tab" data-tab="terminal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          命令终端
+        </button>
+        <button class="tab" data-tab="fileconfig">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h5l2 2h11v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/><path d="M8 15h8"/></svg>
+          文件配置
+        </button>
+      </div>
+
+      <!-- 日志面板 -->
+      <div class="tab-panel active" id="panel-logcat">
+        <div class="panel-toolbar">
+          <div class="toolbar-left">
+            <button class="btn-primary" id="btnStartLogcat">
+              <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              开始抓取
+            </button>
+            <button class="btn-danger" id="btnStopLogcat" disabled>
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+              停止
+            </button>
+            <button class="btn-ghost" id="btnClearLog">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+              清空
+            </button>
+            <div class="log-counter">
+              <span id="logCount">0</span> 条日志
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <label class="auto-scroll-toggle">
+              <input type="checkbox" id="autoScroll" checked />
+              <span>自动滚动</span>
+            </label>
+            <button class="btn-ghost" id="btnExportLog" title="导出日志">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              导出
+            </button>
+          </div>
+        </div>
+
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+          <div class="filter-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="filterKeyword" placeholder="搜索关键词、Tag、PID..." />
+            <button class="clear-btn" id="clearFilter" style="display:none">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="filter-levels">
+            <button class="level-btn active" data-level="ALL">全部</button>
+            <button class="level-btn" data-level="V" style="--lc:#8E8E93">V</button>
+            <button class="level-btn" data-level="D" style="--lc:#34C759">D</button>
+            <button class="level-btn" data-level="I" style="--lc:#007AFF">I</button>
+            <button class="level-btn" data-level="W" style="--lc:#FF9500">W</button>
+            <button class="level-btn" data-level="E" style="--lc:#FF3B30">E</button>
+            <button class="level-btn" data-level="F" style="--lc:#AF52DE">F</button>
+          </div>
+          <div class="filter-tag">
+            <input type="text" id="filterTag" placeholder="Tag 过滤..." />
+          </div>
+          <button type="button" class="btn-ghost" id="btnFillForegroundFilter">
+            获取当前包名日志
+          </button>
+        </div>
+
+        <!-- 日志视图切换：全部 / 筛选 -->
+        <div class="log-view-tabs">
+          <button type="button" class="log-view-tab active" data-log-view="all">全部日志</button>
+          <button type="button" class="log-view-tab" data-log-view="filtered">筛选日志</button>
+        </div>
+
+        <!-- 筛选日志页仅显示“管理规则”按钮，规则在浮窗中配置 -->
+        <div class="filter-rules-panel" id="filterRulesPanel" style="display:none">
+          <button type="button" class="btn-primary" id="btnOpenRuleModal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-1.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h1.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v1.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-1.09a1.65 1.65 0 00-1.51 1z"/></svg>
+            管理筛选规则
+          </button>
+        </div>
+
+        <!-- 日志输出区 -->
+        <div class="log-container" id="logContainer">
+          <div class="log-placeholder" id="logPlaceholder">
+            <div class="placeholder-icon">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="12" width="48" height="40" rx="4" fill="currentColor" opacity="0.06"/>
+                <line x1="16" y1="24" x2="48" y2="24" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.2"/>
+                <line x1="16" y1="32" x2="40" y2="32" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.2"/>
+                <line x1="16" y1="40" x2="44" y2="40" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.2"/>
+              </svg>
+            </div>
+            <p>选择设备后点击「开始抓取」即可实时查看 hilog 日志</p>
+          </div>
+          <div class="log-output" id="logOutput"></div>
+          <div class="log-placeholder filtered-placeholder" id="filteredPlaceholder" style="display:none">
+            <div class="placeholder-icon">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M32 8C18.745 8 8 18.745 8 32s10.745 24 24 24 24-10.745 24-24S45.255 8 32 8z" fill="currentColor" opacity="0.08"/>
+                <path d="M22 28l8 8 16-16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+              </svg>
+            </div>
+            <p>添加筛选规则后，此处仅显示包含「日志关键词」的日志，并标明功能名称</p>
+          </div>
+          <div class="log-output log-output-filtered" id="logOutputFiltered" style="display:none"></div>
+        </div>
+      </div>
+
+      <!-- 终端面板 -->
+      <div class="tab-panel" id="panel-terminal">
+        <div class="terminal-output" id="terminalOutput">
+          <div class="term-welcome">
+            <span class="term-prompt">$</span> 欢迎使用 HDC Shell 终端，输入 hdc 命令开始操作
+          </div>
+        </div>
+        <div class="terminal-input-bar">
+          <span class="term-prompt">hdc</span>
+          <input type="text" id="terminalInput" placeholder="输入命令，如: shell ls /data/local" autocomplete="off" spellcheck="false" />
+          <button class="btn-primary" id="btnRunCmd">执行</button>
+        </div>
+      </div>
+
+      <!-- 文件配置面板 -->
+      <div class="tab-panel" id="panel-fileconfig">
+        <div class="file-config-wrap">
+          <div class="file-config-card">
+            <h3>HDC 文件路径配置</h3>
+            <p class="file-config-desc">用于指定 hdc 可执行文件路径。未填写时优先使用程序目录下 <code>hdc-bundle\hdc.exe</code>（与同目录的 <code>libusb_shared.dll</code> 配套）；若不存在则回退到系统 PATH 中的 <code>hdc</code>。</p>
+            <label class="file-config-label" for="hdcPathInput">HDC 路径</label>
+            <input type="text" id="hdcPathInput" placeholder="例如：C:\\Huawei\\SDK\\toolchains\\hdc.exe 或 hdc" />
+            <div class="file-config-actions">
+              <button type="button" class="btn-primary" id="btnSaveHdcPath">保存配置</button>
+              <button type="button" class="btn-ghost" id="btnReloadHdcPath">重新加载</button>
+              <button type="button" class="btn-ghost" id="btnGetHdcVersion">获取 HDC 版本</button>
+              <button type="button" class="btn-ghost" id="btnExportHdcBundle">导出 hdc 文件</button>
+            </div>
+            <div class="file-config-hint" id="hdcPathHint"></div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Toast 通知 -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- 筛选规则浮窗 -->
+  <div class="modal-overlay" id="ruleModalOverlay" aria-hidden="true">
+    <div class="modal-dialog modal-rules" id="ruleModalDialog" role="dialog" aria-labelledby="ruleModalTitle">
+      <div class="modal-header">
+        <h2 class="modal-title" id="ruleModalTitle">筛选规则</h2>
+        <button type="button" class="modal-close" id="btnCloseRuleModal" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">仅显示包含「日志关键词」的日志，并标明功能名称；可选填「日志筛选内容」进一步限定。</p>
+        <div class="filter-rules-form">
+          <input type="text" id="ruleName" placeholder="功能名称" />
+          <input type="text" id="ruleKeyword" placeholder="日志关键词（必填）" />
+          <input type="text" id="ruleFilterContent" placeholder="日志筛选内容（可选）" />
+          <button type="button" class="btn-primary" id="btnAddRule">添加规则</button>
+        </div>
+        <div class="filter-rules-actions">
+          <button type="button" class="btn-ghost" id="btnExportRules">导出规则</button>
+          <button type="button" class="btn-ghost" id="btnImportRules">导入规则</button>
+          <input type="file" id="inputImportRules" accept=".json,application/json" style="display:none" />
+        </div>
+        <div class="filter-rules-table-wrap">
+          <table class="filter-rules-table">
+            <thead>
+              <tr>
+                <th>功能名称</th>
+                <th>日志关键词</th>
+                <th>日志筛选内容</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="filterRulesBody">
+              <tr><td colspan="4" class="filter-rules-empty">暂无规则，请添加</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 安装 HAP 包浮层 -->
+  <div class="modal-overlay" id="hapModalOverlay" aria-hidden="true">
+    <div class="modal-dialog modal-hap" id="hapModalDialog" role="dialog" aria-labelledby="hapModalTitle">
+      <div class="modal-header">
+        <h2 class="modal-title" id="hapModalTitle">安装 HAP 包</h2>
+        <button type="button" class="modal-close" id="btnCloseHapModal" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">将 .hap 包拖入下方区域，或点击选择文件，将自动安装到已连接设备。</p>
+        <div class="hap-drop-zone" id="hapDropZone">
+          <input type="file" id="hapFileInput" accept=".hap,application/octet-stream" style="display:none" />
+          <div class="hap-drop-content" id="hapDropContent">
+            <div class="hap-drop-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <p class="hap-drop-text">拖拽 HAP 包到此处，或<em>点击选择文件</em></p>
+          </div>
+          <div class="hap-drop-loading" id="hapDropLoading" style="display:none">
+            <div class="hap-spinner"></div>
+            <p>正在安装…</p>
+          </div>
+        </div>
+        <div class="hap-result" id="hapResult" style="display:none">
+          <pre class="hap-result-output" id="hapResultOutput"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
